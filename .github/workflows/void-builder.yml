@@ -1,0 +1,42 @@
+
+name: VOID Autonomous Builder
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "What should VOID build?"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout VOID
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run VOID Builder
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ISSUE_TITLE: "VOID website task"
+          ISSUE_BODY: ${{ inputs.task }}
+        run: python scripts/void_builder.py
+
+      - name: Save changes
+        run: |
+          git config user.name "VOID Builder Bot"
+          git config user.email "void-builder[bot]@users.noreply.github.com"
+          git add '*.html' '*.css' '*.js'
+          git diff --cached --quiet && exit 0
+          git commit -m "VOID Builder update"
+          git push
